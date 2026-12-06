@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dompet Waras</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0e6b55">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{--bg:#eef2ee;--card:#fbfdfb;--tx:#16221d;--mut:#5d6b64;--ac:#0e6b55;--acx:#d6ebe2;--bd:#d3ddd6;--bad:#b3392b;--warn:#a2650a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101815;--card:#18221e;--tx:#e6efe9;--mut:#93a49a;--ac:#4fc9a4;--acx:#1d3a31;--bd:#2b3a33;--bad:#ef8577;--warn:#e0a94f}}
@@ -93,6 +96,26 @@ function delWish(id){S.wish=S.wish.filter(function(x){return x.id!==id;});delId=
 var msg="";
 function alert_(m){msg=m;render();}
 
+/* ---------- backup ---------- */
+function exportData(){
+  var blob=new Blob([JSON.stringify(S)],{type:"application/json"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download="dompet-waras-"+today()+".json";
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function importData(inp){
+  var f=inp.files[0]; if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var d=JSON.parse(r.result);
+      if(!Array.isArray(d.exp)||!Array.isArray(d.wish))throw 0;
+      S=d; save(); render(); alert_("Data berhasil dipulihkan.");
+    }catch(e){alert_("File backup tidak valid.");}
+  };
+  r.readAsText(f);
+}
+
 /* ---------- helper hitung ---------- */
 function daysLeft(w){return Math.max(0,WAIT-Math.floor((Date.now()-w.created)/DAY));}
 
@@ -131,6 +154,9 @@ function vRingkas(){
   keys.forEach(function(k){
     h+='<div><div class="row" style="justify-content:space-between"><span>'+esc(k)+'</span><span class="amt" style="text-align:right">'+rp(by[k])+'</span></div><div class="bar"><i style="width:'+Math.round(by[k]/tot*100)+'%"></i></div></div>';
   });
+  h+='</div><div class="card"><h2>Backup data</h2><p class="mut">Simpan datamu ke file supaya aman kalau cache browser terhapus atau ganti HP.</p>';
+  h+='<button class="full" onclick="exportData()">Unduh backup</button>';
+  h+='<label for="imp">Pulihkan dari file backup</label><input id="imp" type="file" accept=".json,application/json" onchange="importData(this)">';
   return h+'</div>';
 }
 
@@ -164,6 +190,7 @@ function render(){
   document.getElementById("sub").textContent="Catat dulu, beli belakangan.";
 }
 render();
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});}
 </script>
 </body>
 </html>
