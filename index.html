@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dompet Waras</title>
+<style>
+:root{--bg:#eef2ee;--card:#fbfdfb;--tx:#16221d;--mut:#5d6b64;--ac:#0e6b55;--acx:#d6ebe2;--bd:#d3ddd6;--bad:#b3392b;--warn:#a2650a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101815;--card:#18221e;--tx:#e6efe9;--mut:#93a49a;--ac:#4fc9a4;--acx:#1d3a31;--bd:#2b3a33;--bad:#ef8577;--warn:#e0a94f}}
+:root[data-theme="dark"]{--bg:#101815;--card:#18221e;--tx:#e6efe9;--mut:#93a49a;--ac:#4fc9a4;--acx:#1d3a31;--bd:#2b3a33;--bad:#ef8577;--warn:#e0a94f}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font-family:"Trebuchet MS","Segoe UI",Roboto,sans-serif;line-height:1.45;max-width:560px;margin:0 auto;padding:16px 14px 90px}
+h1{font-size:1.35rem;margin:4px 0 2px}
+h2{font-size:1.05rem;margin:0 0 10px}
+.sub{color:var(--mut);font-size:.85rem;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:.8rem;color:var(--mut);margin:8px 0 3px}
+input,select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:.9rem}
+.chk input{width:auto}
+button{font:inherit;border:0;border-radius:8px;padding:10px 14px;background:var(--ac);color:var(--bg);font-weight:700;cursor:pointer}
+button.ghost{background:var(--acx);color:var(--ac)}
+button.del{background:transparent;color:var(--bad);padding:4px 8px;font-weight:400;font-size:.8rem}
+button:disabled{opacity:.45;cursor:not-allowed}
+.full{width:100%;margin-top:12px}
+.item{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--bd)}
+.item:first-of-type{border-top:0}
+.amt{font-weight:700;white-space:nowrap}
+.mut{color:var(--mut);font-size:.8rem}
+.tag{display:inline-block;font-size:.7rem;padding:1px 7px;border-radius:99px;background:var(--acx);color:var(--ac);margin-left:4px}
+.tag.imp{background:transparent;border:1px solid var(--bad);color:var(--bad)}
+.big{font-size:1.7rem;font-weight:700;margin:0}
+.bar{height:9px;background:var(--acx);border-radius:9px;overflow:hidden;margin:6px 0}
+.bar>i{display:block;height:100%;background:var(--ac)}
+.bar.w>i{background:var(--warn)}
+.empty{color:var(--mut);text-align:center;padding:18px 0;font-size:.9rem}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);display:flex;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto}
+nav button{flex:1;background:transparent;color:var(--mut);border-radius:8px;margin:0 3px}
+nav button[aria-current="true"]{background:var(--acx);color:var(--ac)}
+</style>
+</head>
+<body>
+<h1>Dompet Waras</h1>
+<p class="sub" id="sub"></p>
+<main id="app"></main>
+<nav>
+  <button data-t="catat" onclick="go('catat')">Catat</button>
+  <button data-t="ringkas" onclick="go('ringkas')">Ringkasan</button>
+  <button data-t="wish" onclick="go('wish')">Wishlist</button>
+</nav>
+<script>
+var KEY="dompet-waras-v1", DAY=864e5, WAIT=7;
+var CATS=["Makanan","Transport","Jajan","Belanja","Kuliah","Lainnya"];
+var S={exp:[],wish:[]}, tab="catat", delId=null;
+
+try{var raw=localStorage.getItem(KEY); if(raw){S=JSON.parse(raw);S.exp=S.exp||[];S.wish=S.wish||[];}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function rp(n){return "Rp"+new Intl.NumberFormat("id-ID").format(Math.round(n||0));}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function val(id){return document.getElementById(id).value;}
+function num(id){return Number(val(id))||0;}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function go(t){tab=t;delId=null;render();}
+
+/* ---------- aksi ---------- */
+function addExp(){
+  var n=num("e-n"); if(n<=0){alert_("Isi nominal dulu ya.");return;}
+  S.exp.unshift({id:uid(),n:n,cat:val("e-c"),note:val("e-note").trim(),date:val("e-d")||today(),imp:document.getElementById("e-i").checked});
+  save();render();
+}
+function delExp(id){S.exp=S.exp.filter(function(x){return x.id!==id;});save();render();}
+function addWish(){
+  var nm=val("w-n").trim(), p=num("w-p");
+  if(!nm||p<=0){alert_("Isi nama barang dan harganya.");return;}
+  S.wish.push({id:uid(),name:nm,price:p,saved:0,created:Date.now(),done:false});
+  save();render();
+}
+function deposit(id){
+  var w=S.wish.find(function(x){return x.id===id;}), a=num("d-"+id);
+  if(!w||a<=0)return; w.saved+=a; save();render();
+}
+function buy(id){
+  var w=S.wish.find(function(x){return x.id===id;}); if(!w)return;
+  w.done=true; save();render();
+}
+function askDel(id){delId=id;render();}
+function delWish(id){S.wish=S.wish.filter(function(x){return x.id!==id;});delId=null;save();render();}
+var msg="";
+function alert_(m){msg=m;render();}
+
+/* ---------- helper hitung ---------- */
+function daysLeft(w){return Math.max(0,WAIT-Math.floor((Date.now()-w.created)/DAY));}
+
+/* ---------- tampilan ---------- */
+function vCatat(){
+  var h='<div class="card"><h2>Catat pengeluaran</h2>';
+  if(msg){h+='<p class="mut" style="color:var(--bad)">'+esc(msg)+'</p>';msg="";}
+  h+='<label for="e-n">Nominal (Rp)</label><input id="e-n" type="number" inputmode="numeric" min="0" placeholder="25000">';
+  h+='<div class="row"><div><label for="e-c">Kategori</label><select id="e-c">'+CATS.map(function(c){return "<option>"+c+"</option>";}).join("")+'</select></div>';
+  h+='<div><label for="e-d">Tanggal</label><input id="e-d" type="date" value="'+today()+'"></div></div>';
+  h+='<label for="e-note">Catatan</label><input id="e-note" type="text" placeholder="mis. kopi sore">';
+  h+='<label class="chk"><input id="e-i" type="checkbox"> Ini pembelian impulsif (nggak direncanakan)</label>';
+  h+='<button class="full" onclick="addExp()">Simpan pengeluaran</button></div>';
+  h+='<div class="card"><h2>Terakhir dicatat</h2>';
+  if(!S.exp.length)h+='<div class="empty">Belum ada catatan. Isi pengeluaran pertamamu di atas.</div>';
+  S.exp.slice(0,15).forEach(function(x){
+    h+='<div class="item"><div><b>'+esc(x.cat)+'</b>'+(x.imp?'<span class="tag imp">impulsif</span>':'')+'<div class="mut">'+esc(x.date)+(x.note?" - "+esc(x.note):"")+'</div></div>';
+    h+='<div style="text-align:right"><div class="amt">'+rp(x.n)+'</div><button class="del" onclick="delExp(\''+x.id+'\')">hapus</button></div></div>';
+  });
+  return h+'</div>';
+}
+
+function vRingkas(){
+  var t=today(), mo=t.slice(0,7), tot=0, hari=0, imp=0, by={};
+  S.exp.forEach(function(x){
+    if(x.date.slice(0,7)!==mo)return;
+    tot+=x.n; if(x.date===t)hari+=x.n; if(x.imp)imp+=x.n;
+    by[x.cat]=(by[x.cat]||0)+x.n;
+  });
+  var h='<div class="card"><h2>Bulan ini</h2><p class="big">'+rp(tot)+'</p><p class="mut">Hari ini: '+rp(hari)+'</p></div>';
+  h+='<div class="card"><h2>Pengeluaran impulsif</h2><p class="big" style="color:var(--bad)">'+rp(imp)+'</p>';
+  h+='<p class="mut">'+(tot?Math.round(imp/tot*100):0)+'% dari total bulan ini. Targetkan angka ini turun dari bulan ke bulan.</p></div>';
+  h+='<div class="card"><h2>Per kategori</h2>';
+  var keys=Object.keys(by).sort(function(a,b){return by[b]-by[a];});
+  if(!keys.length)h+='<div class="empty">Belum ada data bulan ini.</div>';
+  keys.forEach(function(k){
+    h+='<div><div class="row" style="justify-content:space-between"><span>'+esc(k)+'</span><span class="amt" style="text-align:right">'+rp(by[k])+'</span></div><div class="bar"><i style="width:'+Math.round(by[k]/tot*100)+'%"></i></div></div>';
+  });
+  return h+'</div>';
+}
+
+function vWish(){
+  var h='<div class="card"><h2>Tambah ke wishlist</h2>';
+  if(msg){h+='<p class="mut" style="color:var(--bad)">'+esc(msg)+'</p>';msg="";}
+  h+='<label for="w-n">Nama barang</label><input id="w-n" type="text" placeholder="mis. headphone">';
+  h+='<label for="w-p">Harga (Rp)</label><input id="w-p" type="number" inputmode="numeric" min="0" placeholder="500000">';
+  h+='<button class="full" onclick="addWish()">Masukkan wishlist</button>';
+  h+='<p class="mut">Setiap barang wajib menunggu '+WAIT+' hari sebelum boleh ditandai dibeli.</p></div>';
+  var act=S.wish.filter(function(w){return !w.done;}), dn=S.wish.filter(function(w){return w.done;});
+  if(!act.length)h+='<div class="card"><div class="empty">Wishlist kosong. Kalau lagi pengen sesuatu, taruh di sini dulu.</div></div>';
+  act.forEach(function(w){
+    var pct=Math.min(100,Math.round(w.saved/w.price*100)), dl=daysLeft(w), full=w.saved>=w.price, ready=full&&dl===0;
+    h+='<div class="card"><div class="row" style="justify-content:space-between"><b>'+esc(w.name)+'</b><span class="amt" style="text-align:right">'+rp(w.price)+'</span></div>';
+    h+='<div class="bar'+(full?'':' w')+'"><i style="width:'+pct+'%"></i></div>';
+    h+='<div class="mut">Terkumpul '+rp(w.saved)+' ('+pct+'%)'+(full?'':' - kurang '+rp(w.price-w.saved))+'</div>';
+    h+='<div class="mut" style="margin-top:4px">'+(dl>0?'Masa tunggu: '+dl+' hari lagi. Masih pengen setelah itu?':'Masa tunggu selesai.')+'</div>';
+    h+='<div class="row" style="margin-top:10px"><input id="d-'+w.id+'" type="number" inputmode="numeric" min="0" placeholder="Setor (Rp)" aria-label="Jumlah setoran"><button class="ghost" style="flex:0 0 auto" onclick="deposit(\''+w.id+'\')">Setor</button></div>';
+    h+='<div class="row" style="margin-top:8px"><button '+(ready?'':'disabled')+' onclick="buy(\''+w.id+'\')">Tandai dibeli</button>';
+    h+=(delId===w.id?'<button class="del" onclick="delWish(\''+w.id+'\')">Yakin hapus?</button>':'<button class="del" onclick="askDel(\''+w.id+'\')">Hapus</button>')+'</div></div>';
+  });
+  if(dn.length){h+='<div class="card"><h2>Sudah terbeli</h2>';dn.forEach(function(w){h+='<div class="item"><span>'+esc(w.name)+'</span><span class="amt">'+rp(w.price)+'</span></div>';});h+='</div>';}
+  return h;
+}
+
+function render(){
+  var app=document.getElementById("app");
+  app.innerHTML=tab==="catat"?vCatat():tab==="ringkas"?vRingkas():vWish();
+  document.querySelectorAll("nav button").forEach(function(b){b.setAttribute("aria-current",b.dataset.t===tab?"true":"false");});
+  document.getElementById("sub").textContent="Catat dulu, beli belakangan.";
+}
+render();
+</script>
+</body>
+</html>
